@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 경영계획 대시보드</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1b1f24; --muted:#5b6470; --line:#dfe3e8;
+  --accent:#1f5fa8; --good:#1a7f4b; --bad:#c0392b; --na:#8a929c; --na-bg:#eceff2;
+  --s1:#1f5fa8; --s2:#e08a1e; --s3:#6b7c93;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14171b; --card:#1d2127; --ink:#e8ebef; --muted:#9aa3ae; --line:#323840;
+    --accent:#6ea8ec; --good:#4cc38a; --bad:#f07167; --na:#9aa3ae; --na-bg:#2a2f36;
+    --s1:#6ea8ec; --s2:#f0a64a; --s3:#9aa8bb;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14171b; --card:#1d2127; --ink:#e8ebef; --muted:#9aa3ae; --line:#323840;
+  --accent:#6ea8ec; --good:#4cc38a; --bad:#f07167; --na:#9aa3ae; --na-bg:#2a2f36;
+  --s1:#6ea8ec; --s2:#f0a64a; --s3:#9aa8bb;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:18px;line-height:1.55}
+header.bar{position:sticky;top:0;z-index:10;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header.bar b{font-size:16px}
+.ctrl{display:flex;gap:8px;align-items:center;font-size:15px}
+.ctrl button{font:inherit;padding:6px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+main{max-width:1200px;margin:0 auto;padding:16px}
+section.slide{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:32px;margin:0 0 24px;min-height:560px}
+body.present section.slide{display:none;min-height:calc(100vh - 110px)}
+body.present section.slide.on{display:block}
+h1{font-size:44px;margin:0 0 12px;line-height:1.2}
+h2{font-size:30px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:18px}
+.kpi .lab{color:var(--muted);font-size:16px}
+.kpi .val{font-size:40px;font-weight:700;margin:6px 0}
+.kpi .d{font-size:16px}
+.na{display:inline-block;background:var(--na-bg);color:var(--na);border-radius:6px;padding:2px 10px;font-size:15px;font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h3{margin:0 0 10px;font-size:20px}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--good)} .dn{color:var(--bad)}
+.cost-up{color:var(--bad)} .cost-dn{color:var(--good)}
+.so{margin-top:16px;padding:12px 16px;border-left:4px solid var(--accent);background:var(--bg);border-radius:4px;font-weight:600}
+ul{margin:6px 0;padding-left:22px}
+.src{font-size:14px;color:var(--muted)}
+.src a{color:var(--accent)}
+.cover{display:flex;flex-direction:column;justify-content:center}
+.tag{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:15px;color:var(--muted)}
+svg text{fill:var(--ink);font-family:inherit}
+svg .mut{fill:var(--muted)}
+.chk td:first-child{white-space:nowrap}
+@media (max-width:640px){
+  section.slide{padding:18px}
+  h1{font-size:32px} h2{font-size:24px}
+  .kpi .val{font-size:30px}
+  table{font-size:15px}
+  .scroll{overflow-x:auto}
+}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  header.bar{display:none}
+  body{background:#fff;font-size:13px}
+  h1{font-size:36px} h2{font-size:22px} .card{padding:10px} th,td{padding:4px 8px} table{font-size:13px} .kpi .val{font-size:30px} svg{max-height:200px}
+  main{max-width:none;padding:0}
+  section.slide,body.present section.slide{display:block!important;break-after:page;page-break-after:always;border:none;margin:0;min-height:auto;padding:6mm}
+  section.slide:last-child{break-after:auto;page-break-after:auto}
+  .so{background:#f2f4f7}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <b>2027년 경영계획</b>
+  <div class="ctrl">
+    <button id="mode" type="button">발표 모드</button>
+    <button id="prev" type="button" aria-label="이전">◀</button>
+    <span id="pg">1 / 1</span>
+    <button id="next" type="button" aria-label="다음">▶</button>
+  </div>
+</header>
+<main id="main"></main>
+
+<script>
+/* ===== 모든 숫자는 여기 한 곳에서 관리 =====
+   null = 미입력. 숫자를 넣으면 화면 전체가 자동 갱신됩니다. */
+const PLAN = {
+  year: 2027, baseYear: 2026,
+  company: null,              // 회사명 (미입력)
+  slogan: null,               // 경영방침 (미입력)
+  asOf: "2026-12-09",
+  kpi: {                      // 계획(2027) / 전년(2026 예상)
+    volume:  { label:"총 판매량", unit:"t",  plan:null, prev:null, cost:false },
+    poultry: { label:"양계 판매량", unit:"t", plan:null, prev:null, cost:false },
+    swine:   { label:"양돈 판매량", unit:"t", plan:null, prev:null, cost:false },
+    sales:   { label:"매출", unit:"억원",    plan:null, prev:null, cost:false },
+    op:      { label:"영업이익", unit:"억원", plan:null, prev:null, cost:false }
+  },
+  // 외부 환경 (검색 확인값, 출처는 하단)
+  market: {
+    corn:   { name:"옥수수 (CBOT)", unit:"¢/bu", near:{label:"2026.12월물", v:443.25}, next:{label:"2027.3월물", v:458.25}, date:"12/7 종가", src:1 },
+    sbm:    { name:"대두박 (CBOT)", unit:"$/short ton", near:{label:"2027.1월물", v:353.40}, date:"12/7 종가", src:1 },
+    wheat:  { name:"소맥 (CBOT)", unit:"¢/bu", near:{label:"2026.12월물", v:552.75}, date:"12/7 종가", note:"6월 말 이후 최저권", src:2 },
+    soy:    { name:"대두 (CBOT)", unit:"¢/bu", near:{label:"2027.1월물", v:1254.75}, date:"12/7 종가", src:1 },
+    fx:     { name:"원/달러 환율", unit:"원", lo:1314, hi:1329.1, date:"12/3~12/7 거래·예상 범위", src:3 },
+    bdi:    { name:"발틱건화물지수(BDI)", unit:"pt", v:3049, date:"12/1", note:"사료곡물 운송선(파나막스) 지수는 확인 불가", src:4 },
+    usdaCorn:{ name:"USDA 26/27 美옥수수 농가평균가", unit:"$/bu", v:4.60, chg:-0.10, date:"11월 WASDE", src:5 },
+    usdaSoy: { name:"USDA 26/27 美대두 농가평균가", unit:"$/bu", v:12.10, chg:0.10, date:"11월 WASDE", src:5 }
+  },
+  livestock: {                // 2026.9.1 기준, 국가데이터처 3분기 가축동향
+    pig:   { name:"돼지", now:1077.6, yoyAbs:-26.1, unit:"만 마리" },
+    layer: { name:"산란계", now:8654.4, yoyAbs:546.1, unit:"만 마리" },
+    broiler:{ name:"육용계", now:null, dir:"감소 (AI 확산 영향)", unit:"만 마리" }
+  },
+  sources: [
+    null,
+    ["Farmbucks 선물 시세 / GCC Futures Overview (CBOT, 2026-12-07 종가)", "https://farmbucks.com/futures"],
+    ["Business Recorder, 'Wheat stuck near 5-1/2-month lows' (2026-12-09)", "https://www.brecorder.com/news/40452785/wheat-stuck-near-5-12-month-lows-as-ample-supply-feeds-bearish-mood"],
+    ["하나은행 Daily(2026-12-03) / 우리은행 Daily Forex Live(2026-12-07)", "https://biz.kebhana.com/cont/hanafx/file/Daily261203.pdf"],
+    ["Trading Economics, Baltic Dry (2026-12-01)", "https://tradingeconomics.com/commodity/baltic/news/606041"],
+    ["USDA WASDE 2026년 11월호", "https://esmis.nal.usda.gov/sites/default/release-files/796142/wasde1126.pdf"],
+    ["국가데이터처 2026년 3분기 가축동향조사 보도 (2026-10-23)", "https://www.koreancenter.or.kr/news/articleView.html?idxno=1428792"],
+    ["농림축산식품부 '26/'27 겨울철 특별방역대책", "https://www.mafra.go.kr/bbs/home/792/579192/artclView.do"]
+  ]
+};
+
+/* ===== 계산·표시 도우미 ===== */
+const fmt = (v, d=0) => v==null ? null : v.toLocaleString("ko-KR",{minimumFractionDigits:d, maximumFractionDigits:d});
+const NA = '<span class="na">미입력</span>';
+const pct = (a,b) => (a==null||b==null||b===0) ? null : (a-b)/b*100;
+function delta(p, cost){
+  if(p==null) return '<span class="na">전년 대비 미입력</span>';
+  const up = p>=0, cls = cost ? (up?"cost-up":"cost-dn") : (up?"up":"dn");
+  return `<span class="${cls}">${up?"▲":"▼"} ${fmt(Math.abs(p),1)}% (전년 대비)</span>`;
+}
+const S = n => `<sup class="src">[${n}]</sup>`;
+
+function kpiTiles(){
+  const k = PLAN.kpi; const tiles = Object.values(k);
+  const margin = (k.op.plan!=null && k.sales.plan) ? k.op.plan/k.sales.plan*100 : null;
+  let h = tiles.map(t => `<div class="kpi"><div class="lab">${t.label}</div>
+     <div class="val">${t.plan==null?NA:fmt(t.plan)+' <small style="font-size:18px">'+t.unit+'</small>'}</div>
+     <div class="d">${delta(pct(t.plan,t.prev), t.cost)}</div></div>`).join("");
+  h += `<div class="kpi"><div class="lab">영업이익률</div><div class="val">${margin==null?NA:fmt(margin,1)+'%'}</div>
+     <div class="d"><span class="src">매출·영업이익 입력 시 자동 계산</span></div></div>`;
+  return h;
+}
+
+/* 옥수수 선물 곡선 (근월→차월) 막대 */
+function cornChart(){
+  const c = PLAN.market.corn, w=460, h=220, pad=40;
+  const vals=[c.near, c.next], max=500, bw=110;
+  let bars = vals.map((o,i)=>{
+    const x = pad+40+i*(bw+80), bh=(o.v/max)*(h-pad-30), y=h-pad-bh;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="${i?'var(--s2)':'var(--s1)'}"/>
+      <text x="${x+bw/2}" y="${y-8}" text-anchor="middle" font-size="16" font-weight="700">${fmt(o.v,2)}</text>
+      <text x="${x+bw/2}" y="${h-pad+22}" text-anchor="middle" font-size="15" class="mut">${o.label}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="옥수수 선물 근월물과 차월물 비교">
+    <line x1="${pad}" x2="${w-10}" y1="${h-pad}" y2="${h-pad}" stroke="var(--line)"/>${bars}
+    <text x="${pad}" y="16" font-size="14" class="mut">단위: ¢/bu</text></svg>`;
+}
+
+/* 사육 마릿수 전년 대비 증감률 막대 */
+function stockChart(){
+  const L = PLAN.livestock;
+  const rows = [L.pig, L.layer].map(o=>({n:o.name, p: o.yoyAbs/(o.now-o.yoyAbs)*100}));
+  const w=460,h=170,mid=230,sc=22;
+  let g = rows.map((r,i)=>{
+    const y=30+i*60, len=Math.abs(r.p)*sc, x=r.p<0?mid-len:mid;
+    const col = r.p<0?'var(--bad)':'var(--good)';
+    return `<text x="12" y="${y+22}" font-size="16">${r.n}</text>
+      <rect x="${x}" y="${y}" width="${len}" height="32" rx="3" fill="${col}"/>
+      <text x="${r.p<0?x-8:x+len+8}" y="${y+22}" font-size="16" font-weight="700" text-anchor="${r.p<0?'end':'start'}">${r.p<0?'▼':'▲'} ${fmt(Math.abs(r.p),1)}%</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="돼지·산란계 사육 마릿수 전년 대비 증감률">
+    <line x1="${mid}" x2="${mid}" y1="20" y2="${h-10}" stroke="var(--line)"/>${g}</svg>`;
+}
+
+/* ===== 섹션 ===== */
+const M = PLAN.market, L = PLAN.livestock;
+const cornCurve = pct(M.corn.next.v, M.corn.near.v);
+const SLIDES = [
+`<section class="slide cover">
+  <span class="tag">경영계획 발표 · 기준일 ${PLAN.asOf}</span>
+  <h1 style="margin-top:20px">${PLAN.year}년 경영계획</h1>
+  <p style="font-size:24px">${PLAN.company ?? NA} · 배합사료(양계·양돈)</p>
+  <p style="font-size:26px;font-weight:700">경영방침: ${PLAN.slogan ?? NA}</p>
+  <p class="sub">이 버전은 <b>외부 경영환경만 확정</b>된 초안입니다. 판매량·매출·이익 목표를 입력하면 KPI·증감률이 자동 계산됩니다.</p>
+</section>`,
+
+`<section class="slide">
+  <h2>핵심 요약</h2><p class="sub">${PLAN.year}년 목표 vs ${PLAN.baseYear}년 예상</p>
+  <div class="kpis">${kpiTiles()}</div>
+  <div class="so">그래서: 내부 목표 수치가 아직 입력되지 않았습니다. 판매량(축종별)·매출·영업이익 5개 숫자만 주시면 이 화면이 완성됩니다.</div>
+</section>`,
+
+`<section class="slide">
+  <h2>경영환경 ① 원료 곡물·환율·운임</h2><p class="sub">원가의 대부분을 차지하는 수입 원료 시세 (기준: 2026년 12월 초)</p>
+  <div class="grid2">
+    <div class="card scroll"><h3>주요 지표</h3>
+      <table>
+        <tr><th>지표</th><th class="n">값</th><th>기준</th></tr>
+        <tr><td>${M.corn.name}${S(1)}</td><td class="n">${fmt(M.corn.near.v,2)} ${M.corn.unit}</td><td>${M.corn.near.label}, ${M.corn.date}</td></tr>
+        <tr><td>${M.sbm.name}${S(1)}</td><td class="n">${fmt(M.sbm.near.v,2)} ${M.sbm.unit}</td><td>${M.sbm.near.label}, ${M.sbm.date}</td></tr>
+        <tr><td>${M.wheat.name}${S(2)}</td><td class="n">${fmt(M.wheat.near.v,2)} ${M.wheat.unit}</td><td>${M.wheat.date} · ${M.wheat.note}</td></tr>
+        <tr><td>${M.soy.name}${S(1)}</td><td class="n">${fmt(M.soy.near.v,2)} ${M.soy.unit}</td><td>${M.soy.near.label}, ${M.soy.date}</td></tr>
+        <tr><td>${M.fx.name}${S(3)}</td><td class="n">${fmt(M.fx.lo)}~${fmt(M.fx.hi,1)} ${M.fx.unit}</td><td>${M.fx.date}</td></tr>
+        <tr><td>${M.bdi.name}${S(4)}</td><td class="n">${fmt(M.bdi.v)} ${M.bdi.unit}</td><td>${M.bdi.date} · ${M.bdi.note}</td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>옥수수 선물: 근월물보다 차월물이 ${fmt(cornCurve,1)}% 높음</h3>${cornChart()}
+      <p class="src">시장은 내년 1분기 옥수수 가격이 지금보다 소폭 높을 것으로 보고 있음(선물 가격 구조 기준). USDA 11월 전망: 美옥수수 농가평균가 $${fmt(M.usdaCorn.v,2)}/bu(전월 대비 ▼$0.10), 대두 $${fmt(M.usdaSoy.v,2)}/bu(▲$0.10)${S(5)}</p>
+    </div>
+  </div>
+  <div class="so">그래서: 소맥은 약세라 옥수수 대신 소맥을 더 쓰는 방안을 검토할 만하고, 환율이 1,300원대 초반일 때 1분기 물량을 미리 확보하는 것이 유리합니다. 단, 운임(BDI 3,000선)은 높은 편이라 도착가 기준으로 따져야 합니다.</div>
+</section>`,
+
+`<section class="slide">
+  <h2>경영환경 ② 국내 사육 동향·질병·정책</h2><p class="sub">사료 수요를 결정하는 가축 마릿수 (2026년 9월 1일 기준)${S(6)}</p>
+  <div class="grid2">
+    <div class="card"><h3>사육 마릿수 전년 대비</h3>${stockChart()}
+      <table>
+        <tr><th>축종</th><th class="n">마릿수</th><th class="n">전년 대비</th></tr>
+        <tr><td>돼지</td><td class="n">${fmt(L.pig.now,1)}만</td><td class="n dn">▼ ${fmt(Math.abs(L.pig.yoyAbs),1)}만</td></tr>
+        <tr><td>산란계</td><td class="n">${fmt(L.layer.now,1)}만</td><td class="n up">▲ ${fmt(L.layer.yoyAbs,1)}만</td></tr>
+        <tr><td>육용계</td><td class="n"><span class="na">수치 확인 불가</span></td><td class="n">${L.broiler.dir}</td></tr>
+      </table>
+      <p class="src">육용계 마릿수: 검색된 보도에 구체 수치가 없어 확인 불가(국가데이터처 원자료 확인 필요). 돼지 사육농장 수·어미돼지 수는 2017년 통계 작성 이후 최저.</p>
+    </div>
+    <div class="card"><h3>기회와 위협</h3>
+      <p><b class="up">기회</b></p>
+      <ul><li>산란계 사육 +6.7%: 산란계 사료 수요 증가</li>
+          <li>소맥 약세·옥수수 USDA 가격 하향: 원료비 부담 완화 여지</li>
+          <li>원화 강세(1,310~1,320원대): 수입 원가 하락 요인</li></ul>
+      <p><b class="dn">위협</b></p>
+      <ul><li>돼지 사육 −2.4%, 농장 수 역대 최저: 양돈 사료 시장 축소</li>
+          <li>육용계 감소(AI 영향), 겨울철 AI·ASF 재발 위험${S(7)}</li>
+          <li>지난 겨울(25/26) 고병원성 AI 62건·ASF 21건 발생 전례</li></ul>
+      <p class="src">2026년 12월 현재 AI·ASF 발생 건수: 검색으로 확인되지 않음(농식품부 발생현황 페이지 직접 확인 필요).</p>
+    </div>
+  </div>
+  <div class="so">그래서: 판매 목표는 산란계 비중을 높이고, 양돈은 물량보다 고객 성적(마리당 출하 체중·사료 효율) 중심으로 잡는 것이 시장 흐름에 맞습니다.</div>
+</section>`,
+
+`<section class="slide">
+  <h2>리스크와 시나리오</h2><p class="sub">원가 구조가 입력되지 않아 영업이익 영향은 <b>방향만</b> 표시합니다</p>
+  <div class="scroll"><table>
+    <tr><th>변수</th><th>낙관</th><th>기본</th><th>비관</th><th>영업이익 영향</th><th>대응</th></tr>
+    <tr><td>옥수수·대두박 시세</td><td>USDA 하향 전망대로 약세</td><td>현 수준 유지 (옥수수 440~460¢)</td><td>남미 작황 부진으로 급등</td><td class="dn">비관 시 ▼ (금액 미산출)</td><td>분할 구매·선물 헤지, 소맥 대체</td></tr>
+    <tr><td>원/달러 환율</td><td>1,300원 이하</td><td>1,310~1,330원</td><td>1,400원 재진입</td><td class="dn">비관 시 ▼ (금액 미산출)</td><td>환 헤지 비율 설정, 결제 시점 분산</td></tr>
+    <tr><td>가축 질병 (AI·ASF)</td><td>소규모 발생</td><td>예년 수준</td><td>대규모 살처분</td><td class="dn">비관 시 판매량 ▼</td><td>방역 지원, 지역별 판매 분산</td></tr>
+    <tr><td>해상운임</td><td>BDI 하락</td><td>3,000선</td><td>추가 상승</td><td class="dn">비관 시 ▼</td><td>도착가 기준 구매 비교</td></tr>
+  </table></div>
+  <p class="src">민감도 금액을 계산하려면: 연간 원료 사용량(t), 원료비 비중(%), 달러 결제 비중(%)이 필요합니다.</p>
+  <div class="so">그래서: 가장 큰 변수는 곡물가와 환율입니다. 원가 구조 3개 숫자만 있으면 "옥수수 10% 상승 시 영업이익 ○억원 감소"로 바꿔 보여드릴 수 있습니다.</div>
+</section>`,
+
+`<section class="slide">
+  <h2>보완 필요 · 출처</h2>
+  <div class="grid2">
+    <div class="card chk"><h3>미입력 / 생략한 섹션</h3>
+      <table>
+        <tr><td>필수</td><td>축종·제품별 판매량 목표, 2026 실적(예상), 매출·영업이익 목표</td></tr>
+        <tr><td>생략</td><td>당해 실적 리뷰 — 2026 계획·실적 미입력</td></tr>
+        <tr><td>생략</td><td>목표 상세(분기·월별) — 판매 계획 미입력</td></tr>
+        <tr><td>생략</td><td>핵심 전략과제 — 과제·담당·KPI 미입력</td></tr>
+        <tr><td>생략</td><td>원가·구매 전략 — 원료비 비중·구매 방침 미입력</td></tr>
+        <tr><td>생략</td><td>생산·연구 — 가동률·설비투자·신제품 미입력</td></tr>
+        <tr><td>생략</td><td>실행 로드맵 — 분기별 일정 미입력</td></tr>
+        <tr><td>확인 불가</td><td>육용계 마릿수, 파나막스 운임, 12월 AI·ASF 발생 건수, 12월 WASDE(12/9 현재 미발표)</td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>출처 (기준일 ${PLAN.asOf})</h3>
+      <ol class="src">${PLAN.sources.slice(1).map(s=>`<li><a href="${s[1]}">${s[0]}</a></li>`).join("")}</ol>
+      <p class="src">증감률·비율은 위 값으로 코드에서 계산. 선물 가격은 출처마다 기준 월물·시각이 달라 오차가 있을 수 있으며, 최종 발표 전 CME·한국은행 공식 자료로 재확인 권장.</p>
+    </div>
+  </div>
+</section>`
+];
+
+/* ===== 렌더 + 발표 모드 ===== */
+const main = document.getElementById("main");
+main.innerHTML = SLIDES.join("");
+const slides = [...main.querySelectorAll("section.slide")];
+let cur = 0;
+function show(i){
+  cur = Math.max(0, Math.min(slides.length-1, i));
+  slides.forEach((s,j)=>s.classList.toggle("on", j===cur));
+  document.getElementById("pg").textContent = `${cur+1} / ${slides.length}`;
+  if(!document.body.classList.contains("present")) slides[cur].scrollIntoView({behavior:"smooth", block:"start"});
+}
+document.getElementById("prev").onclick = ()=>show(cur-1);
+document.getElementById("next").onclick = ()=>show(cur+1);
+document.getElementById("mode").onclick = e=>{
+  const on = document.body.classList.toggle("present");
+  e.target.textContent = on ? "스크롤 보기" : "발표 모드";
+  show(cur);
+};
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key==="PageDown") show(cur+1);
+  if(e.key==="ArrowLeft"||e.key==="PageUp") show(cur-1);
+});
+document.getElementById("pg").textContent = `1 / ${slides.length}`;
+slides[0].classList.add("on");
+</script>
+</body>
+</html>
